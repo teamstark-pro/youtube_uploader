@@ -50,10 +50,14 @@ class QueueManager:
                     await status_msg.edit_text(f"⏳ Downloading: {percent:.1f}%")
             except: pass
 
-        file_path = await self.downloader.download(chat_id, message_id, dl_progress)
+        try:
+            file_path = await self.downloader.download(chat_id, message_id, dl_progress)
+        except Exception as e:
+            await status_msg.edit_text(f"❌ Failed to download file.\nError: {str(e)}")
+            return
         
         if not file_path:
-            await status_msg.edit_text("❌ Failed to download file.")
+            await status_msg.edit_text("❌ Failed to download file. Message might not contain a valid video.")
             return
 
         await status_msg.edit_text("⏳ Uploading to YouTube...")

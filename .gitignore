@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Pyrogram / Telethon sessions
+*.session
+*.session-journal
+
+# Database
+database.json
+
+# Media
+uploads/
+
+# OS
+.DS_Store

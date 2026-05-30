@@ -1,5 +1,11 @@
 import asyncio
 import logging
+import pyrogram.utils
+
+# Monkeypatch Pyrogram to support newer, larger Telegram channel IDs
+# Telegram expanded the ID range, and older Pyrogram versions have a fixed limit.
+pyrogram.utils.MIN_CHANNEL_ID = -100999999999999
+
 from pyrogram import Client, compose
 import config
 from database.db_manager import db
@@ -14,15 +20,21 @@ async def backup_task(bot: Client):
     while True:
         await asyncio.sleep(config.BACKUP_INTERVAL)
         try:
-            if config.ADMIN_ID:
-                await bot.send_document(
-                    config.ADMIN_ID,
-                    config.DB_PATH,
-                    caption=f"📂 Database Backup\n⏰ {logging.Formatter('%Y-%m-%d %H:%M:%S').format(logging.LogRecord('','','','','','',''))}"
-                )
-                logger.info("Backup sent to admin.")
+            if config.ADMIN_IDS:
+                from datetime import datetime
+                now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                for admin_id in config.ADMIN_IDS:
+                    try:
+                        await bot.send_document(
+                            admin_id,
+                            config.DB_PATH,
+                            caption=f"📂 Database Backup\n⏰ {now}"
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to send backup to {admin_id}: {e}")
+                logger.info("Backup sent to admins.")
         except Exception as e:
-            logger.error(f"Backup failed: {e}")
+            logger.error(f"Backup task error: {e}")
 
 async def main():
     # 1. Initialize Clients
@@ -51,7 +63,10 @@ async def main():
     await bot.start()
     await user_app.start()
     
-    logger.info("Bot and User Client started.")
+    # Get user_app's own info
+    me = await user_app.get_me()
+    user_app.me_id = me.id
+    logger.info(f"Bot and User Client ({me.first_name}: {me.id}) started.")
 
     # 5. Run background tasks
     asyncio.create_task(queue_manager.worker())

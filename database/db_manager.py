@@ -9,7 +9,7 @@ class Database:
         self.path = path
         self.data = {
             "users": {},
-            "admins": [config.ADMIN_ID],
+            "admins": config.ADMIN_IDS,
             "settings": {
                 "backup_interval": config.BACKUP_INTERVAL
             }
